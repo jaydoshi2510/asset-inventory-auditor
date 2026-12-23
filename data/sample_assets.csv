@@ -1,0 +1,9 @@
+asset_tag,device_type,serial_number,assigned_to,location,status,warranty_end,last_seen
+LT-1001,laptop,SN-8841,Jay Doshi,Kitchener office,in-use,2027-06-30,2026-12-20
+LT-1002,laptop,SN-8842,,Kitchener office,in-use,2027-01-15,2026-12-19
+LT-1003,laptop,SN-8842,Alex Chen,Waterloo office,in-use,2026-09-01,2026-05-10
+MN-2001,monitor,,Priya Nair,Kitchener office,in-use,2028-03-31,2026-12-18
+DK-3001,dock,SN-5520,,,in-stock,2027-11-30,
+LT-1004,laptop,SN-9010,Sam Lee,,in-repair,2027-04-30,2026-12-01
+PH-4001,phone,SN-7781,Morgan Reid,Remote,in-use,,2026-12-21
+LT-0990,laptop,SN-7001,,,retired,2024-01-31,2024-02-01
