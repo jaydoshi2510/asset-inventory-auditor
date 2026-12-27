@@ -1,3 +1,4 @@
+import csv
 import io
 import json
 import sys
@@ -9,7 +10,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from auditor import audit, load_assets, main, summary, to_json
+from auditor import (audit, findings_to_csv, load_assets, main,
+                     summary, to_json)
 
 SAMPLE = Path(__file__).resolve().parent.parent / "data" / "sample_assets.csv"
 AS_OF = date(2026, 12, 23)
@@ -137,6 +139,47 @@ class TestCli(unittest.TestCase):
         self.assertEqual(self.run_main(["/nonexistent/assets.csv"])[0], 2)
         self.assertEqual(
             self.run_main([str(SAMPLE), "--as-of", "23-12-2026"])[0], 2)
+
+
+class TestCsvExport(unittest.TestCase):
+    def setUp(self):
+        self.assets = load_assets(SAMPLE)
+        self.findings = audit(self.assets, as_of=AS_OF)
+
+    def test_csv_has_header_and_one_row_per_finding(self):
+        rows = list(csv.reader(io.StringIO(
+            findings_to_csv(self.assets, self.findings))))
+        self.assertEqual(rows[0], ["asset_tag", "device_type",
+                                   "assigned_to", "location", "status",
+                                   "severity", "issue"])
+        self.assertEqual(len(rows) - 1, len(self.findings))
+
+    def test_csv_row_carries_asset_details(self):
+        rows = list(csv.DictReader(io.StringIO(
+            findings_to_csv(self.assets, self.findings))))
+        critical = [r for r in rows if r["severity"] == "critical"]
+        self.assertTrue(critical)
+        self.assertTrue(all(r["device_type"] for r in rows))
+
+    def test_clean_inventory_exports_header_only(self):
+        path = write_csv(HEADER + "LT-1,laptop,SN1,Jay,Office,in-use,"
+                                  "2028-06-30,2026-12-20\n")
+        assets = load_assets(path)
+        rows = list(csv.reader(io.StringIO(
+            findings_to_csv(assets, audit(assets, as_of=AS_OF)))))
+        self.assertEqual(len(rows), 1)
+
+    def test_cli_writes_csv_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out_path = str(Path(tmp) / "findings.csv")
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = main([str(SAMPLE), "--as-of", "2026-12-23",
+                             "--csv-out", out_path])
+            self.assertEqual(code, 1)
+            rows = list(csv.reader(io.StringIO(
+                Path(out_path).read_text(encoding="utf-8"))))
+            self.assertGreater(len(rows), 1)
 
 
 if __name__ == "__main__":
