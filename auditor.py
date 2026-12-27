@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
 import json
 import sys
 from collections import Counter
@@ -183,6 +184,36 @@ def to_json(assets: list[Asset], findings: list[Finding], as_of: date) -> str:
     return json.dumps(payload, indent=2) + "\n"
 
 
+
+def findings_to_csv(assets: list[Asset], findings: list[Finding]) -> str:
+    """Return findings as CSV text, one row per finding.
+
+    Each row carries the asset details a ticket needs (type, owner,
+    location, status) next to the issue, so the export can be
+    imported or sent to whoever owns the records without a lookup.
+    A clean inventory still produces the header row.
+    """
+    by_tag = {}
+    for asset in assets:
+        by_tag.setdefault(asset.asset_tag, asset)
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(["asset_tag", "device_type", "assigned_to",
+                     "location", "status", "severity", "issue"])
+    for finding in findings:
+        asset = by_tag.get(finding.asset_tag)
+        writer.writerow([
+            finding.asset_tag,
+            asset.device_type if asset else "",
+            asset.assigned_to if asset else "",
+            asset.location if asset else "",
+            asset.status if asset else "",
+            finding.severity,
+            finding.issue,
+        ])
+    return buffer.getvalue()
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Audit an IT asset inventory CSV")
@@ -198,6 +229,9 @@ def main(argv: list[str] | None = None) -> int:
                              "than this many days ago (default: 180)")
     parser.add_argument("--json", action="store_true",
                         help="Print JSON instead of the text report")
+    parser.add_argument("--csv-out", metavar="PATH",
+                        help="Also write findings to this CSV file, "
+                             "one row per finding, for ticket imports")
     args = parser.parse_args(argv)
 
     if args.warranty_days < 0 or args.stale_days < 0:
@@ -218,6 +252,13 @@ def main(argv: list[str] | None = None) -> int:
     findings = audit(assets, as_of=as_of,
                      warranty_days=args.warranty_days,
                      stale_days=args.stale_days)
+    if args.csv_out:
+        try:
+            Path(args.csv_out).write_text(
+                findings_to_csv(assets, findings), encoding="utf-8")
+        except OSError as exc:
+            print(f"Error: could not write CSV: {exc}", file=sys.stderr)
+            return 2
     if args.json:
         print(to_json(assets, findings, as_of), end="")
     else:

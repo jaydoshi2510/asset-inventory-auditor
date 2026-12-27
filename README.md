@@ -78,7 +78,13 @@ More options:
 ```bash
 python3 auditor.py data/sample_assets.csv --json
 python3 auditor.py data/sample_assets.csv --warranty-days 30 --stale-days 90
+python3 auditor.py data/sample_assets.csv --csv-out findings.csv
 ```
+
+The `--csv-out` flag also writes one row per finding to a CSV file
+with the asset type, owner, location, and status next to each issue,
+ready for a ticket import or to send to whoever owns the records.
+The text or JSON report still prints as usual.
 
 Exit codes: 0 when every record is clean, 1 when findings exist, 2 for
 a missing or invalid file. That makes it easy to run on a schedule.
@@ -89,9 +95,10 @@ a missing or invalid file. That makes it easy to run on a schedule.
 python3 -m unittest discover -s tests -v
 ```
 
-18 tests cover CSV loading and validation, duplicate detection,
+22 tests cover CSV loading and validation, duplicate detection,
 unassigned devices, warranty windows, stale devices, retired device
-handling, summary counts, JSON output, and CLI exit codes.
+handling, summary counts, JSON output, CSV export, and CLI exit
+codes.
 
 ## Project structure
 
@@ -111,7 +118,6 @@ simulated data.
 
 ## Future improvements
 
-- CSV export of findings for ticket imports
 - Age check based on purchase date, to plan refresh cycles
 - Owner summary showing how many devices each person holds
 
